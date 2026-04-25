@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador INSS - Agiliza Credi</title>
+
+<style>
+body {
+  font-family: Arial;
+  background: #f4f4f4;
+  padding: 20px;
+}
+
+.container {
+  max-width: 900px;
+  margin: auto;
+}
+
+.card {
+  background: white;
+  padding: 15px;
+  margin-bottom: 15px;
+  border-radius: 10px;
+}
+
+h2 {
+  color: #1f4e79;
+}
+
+input {
+  width: 100%;
+  padding: 10px;
+  margin: 5px 0;
+}
+
+button {
+  padding: 10px;
+  border: none;
+  border-radius: 6px;
+  margin-top: 10px;
+  cursor: pointer;
+}
+
+.btn {
+  background: #1f4e79;
+  color: white;
+}
+
+.btn2 {
+  background: #f58220;
+  color: white;
+}
+
+.resultado {
+  background: #eef;
+  padding: 10px;
+  margin-top: 10px;
+}
+
+textarea {
+  width: 100%;
+  height: 200px;
+}
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>Agiliza Credi • Simulador INSS Geral</h2>
+
+<div class="card">
+<h3>Dados do Cliente</h3>
+<input id="cliente" placeholder="Nome">
+<input id="cpf" placeholder="CPF">
+<input id="beneficio" placeholder="Tipo benefício">
+<input id="vencimento" placeholder="Vencimento 1ª parcela (Ex: 05/05/2026)">
+</div>
+
+<div class="card">
+<h3>Margem Nova</h3>
+<input id="prazo" placeholder="Prazo (ex: 96)">
+<input id="coeficiente" placeholder="Coeficiente">
+<input id="parcela" placeholder="Parcela">
+<input id="valor" placeholder="Valor liberado">
+
+<button class="btn" onclick="calcularPorParcela()">Calcular por Parcela</button>
+<button class="btn2" onclick="calcularPorValor()">Calcular por Valor</button>
+
+<div class="resultado">
+Parcela: <span id="parcelaResult">0</span><br>
+Valor liberado: <span id="valorResult">0</span>
+</div>
+</div>
+
+<div class="card">
+<h3>Portabilidade + Refinanciamento</h3>
+
+<div id="portabilidade"></div>
+
+<button class="btn" onclick="addPort()">+ Adicionar</button>
+</div>
+
+<div class="card">
+<h3>Totais</h3>
+Total liberado: <span id="totalLiberado">0</span><br>
+Total parcela: <span id="totalParcela">0</span>
+</div>
+
+<div class="card">
+<button class="btn" onclick="gerar()">Gerar Simulação</button>
+<button class="btn2" onclick="copiar()">Copiar WhatsApp</button>
+<button class="btn" onclick="salvar()">Salvar simulação</button>
+
+<textarea id="mensagem"></textarea>
+</div>
+
+</div>
+
+<script>
+
+function calcularPorParcela(){
+  let p = parseFloat(document.getElementById('parcela').value);
+  let c = parseFloat(document.getElementById('coeficiente').value);
+
+  let valor = p / c;
+
+  document.getElementById('valorResult').innerText = valor.toFixed(2);
+  document.getElementById('parcelaResult').innerText = p;
+}
+
+function calcularPorValor(){
+  let v = parseFloat(document.getElementById('valor').value);
+  let c = parseFloat(document.getElementById('coeficiente').value);
+
+  let parcela = v * c;
+
+  document.getElementById('parcelaResult').innerText = parcela.toFixed(2);
+  document.getElementById('valorResult').innerText = v;
+}
+
+function addPort(){
+  let div = document.createElement('div');
+
+  div.innerHTML = `
+    <input placeholder="Parcela atual" class="pAtual">
+    <input placeholder="Prazo" class="pPrazo">
+    <input placeholder="Libera" class="pLibera">
+  `;
+
+  document.getElementById('portabilidade').appendChild(div);
+}
+
+function gerar(){
+
+  let nome = document.getElementById('cliente').value;
+  let cpf = document.getElementById('cpf').value;
+  let beneficio = document.getElementById('beneficio').value;
+  let venc = document.getElementById('vencimento').value;
+
+  let parcela = document.getElementById('parcelaResult').innerText;
+  let valor = document.getElementById('valorResult').innerText;
+  let prazo = document.getElementById('prazo').value;
+
+  let totalLiberado = parseFloat(valor) || 0;
+  let totalParcela = parseFloat(parcela) || 0;
+
+  let texto = `🧾 SIMULAÇÃO\n\n`;
+  texto += `Cliente: ${nome}\nCPF: ${cpf}\nBenefício: ${beneficio}\nVencimento: ${venc}\n\n`;
+
+  texto += `Margem Nova — Parcela: R$ ${parcela} que libera R$ ${valor} em ${prazo}x\n`;
+
+  document.querySelectorAll('#portabilidade div').forEach(p => {
+    let parc = p.querySelector('.pAtual').value;
+    let praz = p.querySelector('.pPrazo').value;
+    let lib = p.querySelector('.pLibera').value;
+
+    if(lib){
+      totalLiberado += parseFloat(lib);
+      texto += `Portabilidade + Refinanciamento da parcela R$ ${parc} que estende para ${praz} libera R$ ${lib}\n`;
+    }
+  });
+
+  texto += `\nTOTAL LIBERADO: R$ ${totalLiberado.toFixed(2)}\n`;
+  texto += `TOTAL PARCELA: R$ ${totalParcela.toFixed(2)}`;
+
+  document.getElementById('mensagem').value = texto;
+  document.getElementById('totalLiberado').innerText = totalLiberado.toFixed(2);
+  document.getElementById('totalParcela').innerText = totalParcela.toFixed(2);
+}
+
+function copiar(){
+  let txt = document.getElementById('mensagem');
+  txt.select();
+  document.execCommand("copy");
+}
+
+function salvar(){
+
+  gerar();
+
+  fetch("https://script.google.com/macros/s/AKfycbzYd_lE6y1l-iZhaay_B_5csdCZAogHCtPQXNer4_8_ygZwHjj51ZYSuvCC0seZMzTd/exec", {
+    method: "POST",
+    mode: "no-cors",
+    body: JSON.stringify({
+      nome: document.getElementById('cliente').value,
+      cpf: document.getElementById('cpf').value,
+      beneficio: document.getElementById('beneficio').value,
+      totalParcela: document.getElementById('totalParcela').innerText,
+      totalLiberado: document.getElementById('totalLiberado').innerText
+    })
+  });
+
+  alert("Salvo com sucesso!");
+}
+
+</script>
+
+</body>
+</html>
